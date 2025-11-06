@@ -1,0 +1,111 @@
+-- COLLEGE COURSE ENROLLMENT SYSTEM - MySQL SCHEMA SCRIPT
+-- Designed for use in MySQL Workbench
+
+-- 1. DATABASE CREATION
+
+CREATE DATABASE CollegeEnrollmentDB;
+USE CollegeEnrollmentDB;
+
+-- 2. TABLE CREATION AND CONSTRAINTS
+
+-- Table 1: Students (Primary Entity)
+-- PK: student_id
+CREATE TABLE Students (
+    student_id INT PRIMARY KEY AUTO_INCREMENT,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE, -- Ensures no two students share an email
+    enrollment_date DATE DEFAULT (CURRENT_DATE)
+);
+
+-- Table 2: Courses (Primary Entity)
+-- PK: course_id
+CREATE TABLE Courses (
+    course_id INT PRIMARY KEY AUTO_INCREMENT,
+    course_code VARCHAR(10) NOT NULL UNIQUE, -- e.g., 'CS101', 'MATH205'
+    course_title VARCHAR(100) NOT NULL,
+    max_capacity INT NOT NULL CHECK (max_capacity > 0), -- Constraint: Capacity must be positive
+    credits DECIMAL(3, 1) NOT NULL
+);
+
+-- Table 3: Enrollments (Linking Table for Many-to-Many Relationship)
+-- PK: Composite Key (student_id, course_id)
+-- FKs: student_id -> Students, course_id -> Courses
+CREATE TABLE Enrollments (
+    enrollment_id INT PRIMARY KEY AUTO_INCREMENT,
+    student_id INT NOT NULL,
+    course_id INT NOT NULL,
+    enrollment_timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    -- Define Foreign Keys
+    FOREIGN KEY (student_id) REFERENCES Students(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (course_id) REFERENCES Courses(course_id) ON DELETE RESTRICT,
+
+    -- Composite Unique Key: Ensures a student can only enroll in a course once
+    UNIQUE KEY unique_enrollment (student_id, course_id)
+);
+
+
+-- 3. INSERTING SAMPLE DATA
+
+-- Insert Data into Courses
+INSERT INTO Courses (course_code, course_title, max_capacity, credits) VALUES
+('CS101', 'Introduction to Python', 25, 3.0),
+('MATH205', 'Calculus II', 30, 4.0),
+('ENG310', 'Technical Writing', 20, 3.0),
+('PHYS101', 'General Physics', 15, 4.0);
+
+-- Insert Data into Students
+INSERT INTO Students (first_name, last_name, email) VALUES
+('Alex', 'Johnson', 'alex.j@college.edu'),
+('Ben', 'Smith', 'ben.s@college.edu'),
+('Chloe', 'Davis', 'chloe.d@college.edu'),
+('David', 'Lee', 'david.l@college.edu');
+
+-- Insert Data into Enrollments
+-- Alex enrolls in Python and Calculus
+INSERT INTO Enrollments (student_id, course_id) VALUES
+(1, 1), -- Alex (1) enrolls in CS101 (1)
+(1, 2); -- Alex (1) enrolls in MATH205 (2)
+
+-- Ben enrolls in Technical Writing
+INSERT INTO Enrollments (student_id, course_id) VALUES
+(2, 3); -- Ben (2) enrolls in ENG310 (3)
+
+-- Chloe enrolls in Physics
+INSERT INTO Enrollments (student_id, course_id) VALUES
+(3, 4); -- Chloe (3) enrolls in PHYS101 (4)
+
+
+-- 4. EXAMPLE QUERIES (To show in your project demo)
+
+-- QUERY 1: Show all students and the courses they are enrolled in (JOIN operation)
+SELECT 
+    S.first_name, S.last_name, C.course_code, C.course_title
+FROM 
+    Students S
+JOIN 
+    Enrollments E ON S.student_id = E.student_id
+JOIN 
+    Courses C ON E.course_id = C.course_id
+ORDER BY 
+    S.last_name;
+
+-- QUERY 2: Calculate the number of students enrolled in each course (GROUP BY and COUNT)
+SELECT
+    C.course_code, C.course_title, COUNT(E.student_id) AS EnrollmentCount
+FROM
+    Courses C
+LEFT JOIN 
+    Enrollments E ON C.course_id = E.course_id
+GROUP BY
+    C.course_id, C.course_code
+ORDER BY 
+    EnrollmentCount DESC;
+
+-- QUERY 3: Find students enrolled in courses worth more than 3 credits (Subquery or WHERE clause)
+SELECT S.first_name, S.last_name
+FROM Students S
+JOIN Enrollments E ON S.student_id = E.student_id
+JOIN Courses C ON E.course_id = C.course_id
+WHERE C.credits > 3.0;
